@@ -24,7 +24,10 @@ for (const id of Object.keys(GENES)) GENE_RGB[id] = hexToRgb(GENES[id].color);
 
 export function hexToRgb(hex) {
   const h = (hex || '#ffffff').replace('#', '');
-  return [parseInt(h.slice(0, 2), 16) || 255, parseInt(h.slice(2, 4), 16) || 255, parseInt(h.slice(4, 6), 16) || 255];
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return [Number.isNaN(r) ? 255 : r, Number.isNaN(g) ? 255 : g, Number.isNaN(b) ? 255 : b];
 }
 const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 function mixRgb(a, b, t) {
@@ -737,8 +740,8 @@ function getCellReporterColor(dish, cell) {
       if (!gene || gene.kind !== 'reporter') continue;
       const gs = slots[gi];
       if (!gs) continue;
-      const inten = clamp(gs.mature / 10, 0, 2.2) * gene.brightness * (cell.transientFactor || 1);
-      if (inten < 0.025) continue;
+      const inten = clamp(gs.mature / 9.2, 0, 2.8) * gene.brightness * (cell.transientFactor || 1);
+      if (inten < 0.03) continue;
       const rgb = GENE_RGB[geneKey];
       r += rgb[0] * inten;
       g += rgb[1] * inten;
@@ -746,7 +749,7 @@ function getCellReporterColor(dish, cell) {
       total += inten;
     }
   }
-  if (total < 0.025) return null;
+  if (total < 0.03) return null;
   return { rgb: [clamp(r / total, 0, 255), clamp(g / total, 0, 255), clamp(b / total, 0, 255)], inten: total };
 }
 
@@ -761,10 +764,17 @@ function drawCell(ctx, dish, cell) {
   const m = !dying && cell.phase === 'M' ? clamp(cell.phaseT / phaseDur(cell, 'M'), 0, 1) : 0;
   const r = Number.isFinite(cell.r) && cell.r > 1 ? cell.r : base.radius * 0.82;
 
-  // Initial / healthy base state: translucent pure white for maximum clarity
+  // Pre-compute reporter fluorescence (null when unexpressed or in brightfield phase mode)
+  const rep = state.view !== 'phase' ? getCellReporterColor(dish, cell) : null;
+  const repVis = rep ? clamp((rep.inten - 0.04) / 1.45, 0, 1.38) : 0;
+
+  // Initial / unexpressed base state: translucent pure white; smoothly tints toward fluorophore when expressed
   let col = [246, 249, 253];
+  if (rep && repVis > 0.02 && !fluoro) {
+    col = mixRgb(col, rep.rgb, clamp(repVis * 0.72, 0, 0.78));
+  }
   if (cell.stress > 0.35 && !dying) {
-    col = mixRgb(col, [252, 212, 172], clamp((cell.stress - 0.35) * 0.55, 0, 0.36));
+    col = mixRgb(col, [252, 212, 172], clamp((cell.stress - 0.35) * 0.45, 0, 0.32));
   }
   if (cell.state === 'apoptotic') col = mixRgb(col, [242, 224, 155], 0.45);
   if (cell.state === 'necrotic') col = mixRgb(col, [242, 118, 114], 0.65);
@@ -819,15 +829,32 @@ function drawCell(ctx, dish, cell) {
     ctx.stroke();
   }
 
-  // Translucent white cytoplasm gradient fill
+  // Translucent cytoplasm gradient fill (pure translucent white when unexpressed; saturated fluorophore when expressed)
   traceClosedSpline(ctx, pts);
   if (dying) {
     const gr = ctx.createRadialGradient(-r * 0.2, -r * 0.2, 1, 0, 0, r * 1.15);
-    gr.addColorStop(0, rgba(col, 0.34));
-    gr.addColorStop(1, rgba(col, 0.10));
+    gr.addColorStop(0, rgba(col, 0.36));
+    gr.addColorStop(1, rgba(col, 0.12));
+    ctx.fillStyle = gr;
+  } else if (rep && repVis > 0.02) {
+    const tSat = clamp(repVis / 1.15, 0.08, 1);
+    const coreRgb = fluoro
+      ? mixRgb(rep.rgb, [255, 255, 255], 0.24 * tSat)
+      : mixRgb([255, 255, 255], mixRgb(rep.rgb, [255, 255, 255], 0.18), clamp(tSat * 0.92, 0.12, 0.92));
+    const midRgb = fluoro
+      ? rep.rgb
+      : mixRgb([242, 246, 252], rep.rgb, clamp(tSat * 0.96, 0.15, 0.96));
+    const edgeRgb = mixRgb(rep.rgb, [12, 18, 26], fluoro ? 0.35 : 0.25);
+    const baseA = fluoro
+      ? clamp(0.18 + repVis * 0.64, 0.18, 0.92)
+      : clamp((0.36 + repVis * 0.42) * bodyMul, 0.32, 0.88);
+    const gr = ctx.createRadialGradient(-r * 0.20, -r * 0.22, r * 0.05, 0, 0, r * 1.12);
+    gr.addColorStop(0, rgba(coreRgb, clamp(baseA * 1.06, 0.2, 0.95)));
+    gr.addColorStop(0.58, rgba(midRgb, baseA));
+    gr.addColorStop(1, rgba(edgeRgb, baseA * 0.72));
     ctx.fillStyle = gr;
   } else if (fluoro) {
-    ctx.fillStyle = rgba(col, 0.08);
+    ctx.fillStyle = rgba(col, 0.07);
   } else {
     const gr = ctx.createRadialGradient(-r * 0.26, -r * 0.28, r * 0.06, 0, 0, r * 1.14);
     gr.addColorStop(0, rgba([255, 255, 255], 0.46 * bodyMul));
@@ -837,38 +864,17 @@ function drawCell(ctx, dish, cell) {
   }
   ctx.fill();
 
-  // Contour-conforming intracellular fluorescence reporter overlay
-  if (state.view !== 'phase') {
-    const rep = getCellReporterColor(dish, cell);
-    if (rep) {
-      const crowdScale = clamp(1 - Math.max(0, dish.cells.length - 50) * 0.0025, 0.65, 1);
-      const fillA = clamp(rep.inten * (fluoro ? 0.54 : 0.36) * crowdScale, 0.04, fluoro ? 0.76 : 0.56);
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      traceClosedSpline(ctx, pts);
-      const fg = ctx.createRadialGradient(0, 0, r * 0.08, 0, 0, r * 1.15);
-      fg.addColorStop(0, rgba(mixRgb(rep.rgb, [255, 255, 255], 0.26), fillA));
-      fg.addColorStop(0.65, rgba(rep.rgb, fillA * 0.85));
-      fg.addColorStop(1, rgba(rep.rgb, fillA * 0.28));
-      ctx.fillStyle = fg;
-      ctx.fill();
-      ctx.strokeStyle = rgba(mixRgb(rep.rgb, [255, 255, 255], 0.2), fillA * 0.65);
-      ctx.lineWidth = 0.65;
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  // Crisp translucent white plasma membrane rim
+  // Crisp plasma membrane rim (translucent white at baseline, luminous fluorophore rim when expressed)
   traceClosedSpline(ctx, pts);
+  const rimRgb = rep && repVis > 0.06 ? mixRgb([255, 255, 255], rep.rgb, clamp(repVis * 0.68, 0, 0.76)) : [255, 255, 255];
   ctx.strokeStyle = dying
     ? rgba(col, 0.34)
     : fluoro
-      ? 'rgba(255, 255, 255, 0.22)'
+      ? rgba(rimRgb, rep ? clamp(0.32 + repVis * 0.56, 0.32, 0.92) : 0.20)
       : m > 0.05
-        ? 'rgba(255, 255, 255, 0.72)'
-        : 'rgba(255, 255, 255, 0.52)';
-  ctx.lineWidth = m > 0.05 ? 0.75 : 0.58;
+        ? rgba(rimRgb, 0.80)
+        : rgba(rimRgb, rep ? clamp(0.52 + repVis * 0.32, 0.52, 0.88) : 0.52);
+  ctx.lineWidth = m > 0.05 ? 0.85 : (rep && repVis > 0.2 ? 0.75 : 0.58);
   ctx.stroke();
 
   // Subtle multi-line badge dot (only when dish has > 1 cell line so user can tell lines apart cleanly)
@@ -939,9 +945,9 @@ function getGlowSprite(hex) {
   const g = c.getContext('2d');
   const rgb = hexToRgb(hex);
   const gr = g.createRadialGradient(48, 48, 0, 48, 48, 48);
-  gr.addColorStop(0, rgba(mixRgb(rgb, [255, 255, 255], 0.35), 0.62));
-  gr.addColorStop(0.3, rgba(rgb, 0.34));
-  gr.addColorStop(0.68, rgba(rgb, 0.08));
+  gr.addColorStop(0, rgba(rgb, 0.52));
+  gr.addColorStop(0.36, rgba(rgb, 0.24));
+  gr.addColorStop(0.72, rgba(rgb, 0.06));
   gr.addColorStop(1, rgba(rgb, 0));
   g.fillStyle = gr;
   g.fillRect(0, 0, 96, 96);
@@ -952,7 +958,7 @@ function getGlowSprite(hex) {
 function drawGlows(ctx, dish) {
   if (state.view === 'phase') return;
   const fluoro = state.view === 'fluoro';
-  const crowdScale = clamp(1 - Math.max(0, dish.cells.length - 50) * 0.003, 0.5, 1);
+  const crowdScale = clamp(1 / (1 + Math.max(0, dish.cells.length - 16) * 0.024), 0.16, 1);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const cell of dish.cells) {
@@ -966,11 +972,11 @@ function drawGlows(ctx, dish) {
         if (!g || g.kind !== 'reporter') continue;
         const gs = slots[gi];
         if (!gs) continue;
-        const inten = clamp(gs.mature / 10, 0, 2.2) * g.brightness * (cell.transientFactor || 1);
-        if (inten < 0.04) continue;
+        const inten = clamp(gs.mature / 9.2, 0, 2.8) * g.brightness * (cell.transientFactor || 1);
+        if (inten < 0.06) continue;
         const sprite = getGlowSprite(g.color);
-        const rad = cell.r * (1.35 + 0.25 * Math.min(1.3, inten));
-        ctx.globalAlpha = clamp(inten * (fluoro ? 0.34 : 0.18) * crowdScale, 0.02, fluoro ? 0.56 : 0.30);
+        const rad = cell.r * (1.30 + 0.25 * Math.min(1.4, inten));
+        ctx.globalAlpha = clamp((inten - 0.04) * (fluoro ? 0.36 : 0.22) * crowdScale, 0.02, fluoro ? 0.62 : 0.40);
         ctx.drawImage(sprite, cell.x - rad, cell.y - rad, rad * 2, rad * 2);
       }
     }

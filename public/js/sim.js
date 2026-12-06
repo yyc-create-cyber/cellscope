@@ -592,10 +592,10 @@ function updateExpression(dish, cell, dtH) {
       const att = Math.pow(attBase, gi);
       gs.activity = act;
       const tx = act * copyFactor * att * 1.72 * noise;
-      gs.mrna = clamp(gs.mrna + (tx - gs.mrna * 1.15) * dtH, 0, 60);
-      const pDeg = (0.12 + (line.mode === 'transient' ? 0.045 : 0)) * lonProtect;
-      gs.protein = clamp(gs.protein + (gs.mrna * 1.05 - gs.protein * pDeg) * dtH, 0, 90);
-      gs.mature = clamp(gs.mature + (gs.protein - gs.mature) * 0.80 * dtH, 0, 90);
+      gs.mrna = clamp(gs.mrna + (tx * 2.25 - gs.mrna * 2.40) * dtH, 0, 75);
+      const pDeg = (0.30 + (line.mode === 'transient' ? 0.08 : 0)) * lonProtect;
+      gs.protein = clamp(gs.protein + (gs.mrna * 2.85 - gs.protein * pDeg) * dtH, 0, 95);
+      gs.mature = clamp(gs.mature + (gs.protein - gs.mature) * 2.30 * dtH, 0, 95);
     }
   }
   if (line.mode === 'transient') {
@@ -1038,7 +1038,7 @@ function initialProtein(construct, kingdom) {
   if (!p) return 0.1;
   const compat = isCompatibleWithHost(p, kingdom) ? 1 : 0.05;
   const act = p.sensor ? 0.01 : p.base * compat;
-  return 1.2 * act * Math.sqrt(construct.copies) * rnd(0.25, 0.55);
+  return 1.6 * act * Math.sqrt(construct.copies) * rnd(0.35, 0.65);
 }
 
 function makeCellShape(typeId, plantForm = null, n = 36) {

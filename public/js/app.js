@@ -531,17 +531,27 @@ function renderCassettePickers() {
   const k = state.builder.kingdom;
   const showAll = el.showAllPartsChk.checked;
 
-  // Group Promoters: Universal first, then current kingdom, then others if showAll
+  // Group Promoters: Constitutive (Strong / Medium / Weak) FIRST so user sees them immediately!
   const pGroups = [
-    { label: '三类通用（含热激 / 冷激 / 光控 / 渗透压）', ids: PROMOTER_ORDER.filter((id) => PROMOTERS[id].hosts.length === 3) },
-    { label: `${KINGDOM_META[k].label}特有启动子`, ids: PROMOTER_ORDER.filter((id) => PROMOTERS[id].hosts.length < 3 && isCompatibleWithHost(PROMOTERS[id], k)) }
+    {
+      label: `组成型启动子（强 / 普通 / 弱 · 通用与${KINGDOM_META[k].short}）`,
+      ids: PROMOTER_ORDER.filter((id) => PROMOTERS[id].constitutive && isCompatibleWithHost(PROMOTERS[id], k))
+    },
+    {
+      label: '通用温控与环境传感启动子（热激 / 冷激 / 光控 / 渗透压）',
+      ids: PROMOTER_ORDER.filter((id) => !PROMOTERS[id].constitutive && PROMOTERS[id].hosts.length === 3)
+    },
+    {
+      label: `${KINGDOM_META[k].label}特异诱导与通路传感启动子`,
+      ids: PROMOTER_ORDER.filter((id) => !PROMOTERS[id].constitutive && PROMOTERS[id].hosts.length < 3 && isCompatibleWithHost(PROMOTERS[id], k))
+    }
   ];
   if (showAll) {
     const others = PROMOTER_ORDER.filter((id) => !isCompatibleWithHost(PROMOTERS[id], k));
     if (others.length) pGroups.push({ label: '其他界别启动子（跨界/农杆菌 T-DNA 载体）', ids: others, cross: true });
   }
 
-  el.promoterPickerList.innerHTML = pGroups.map((grp) => `
+  el.promoterPickerList.innerHTML = pGroups.filter((g) => g.ids.length).map((grp) => `
     <div>
       <div class="part-group-title">${grp.label}</div>
       <div class="part-chips">
@@ -549,8 +559,9 @@ function renderCassettePickers() {
           const p = PROMOTERS[id];
           const sel = cassetteDraft.promoter === id ? ' selected' : '';
           const cross = grp.cross ? ' cross-host' : '';
+          const badge = p.constitutive ? `${p.family} · ${p.base.toFixed(2)}×` : p.family;
           return `<button type="button" class="part-chip${sel}${cross}" data-pick-promoter="${id}" data-part-kind="promoter" data-part-id="${id}" style="--c:${p.color}">
-            <div class="part-chip-top"><b>${p.name}</b><span class="part-scope-tag">${p.family}</span></div>
+            <div class="part-chip-top"><b>${p.name}</b><span class="part-scope-tag">${badge}</span></div>
             <small>${p.label}</small>
           </button>`;
         }).join('')}
@@ -651,6 +662,10 @@ async function craftAgroPlasmid() {
     });
     const saved = res.ok ? await res.json() : { id: 'ti_' + Date.now().toString(36), ...payload };
     state.agroPlasmids.unshift(saved);
+    try {
+      const customOnly = state.agroPlasmids.filter((x) => !x.builtin);
+      localStorage.setItem('cellscope_agro_plasmids', JSON.stringify(customOnly));
+    } catch {}
     state.builder.agroPlasmidId = saved.id;
     el.agroPlasmidNameInput.value = '';
     renderAgroPlasmidSelects();
@@ -835,6 +850,7 @@ async function confirmSaveLine() {
     if (!res.ok) throw new Error('保存失败');
     const saved = await res.json();
     state.customPresets.unshift(saved);
+    try { localStorage.setItem('cellscope_presets', JSON.stringify(state.customPresets)); } catch {}
     renderPresets();
     closeSaveLineModal();
     toast(`细胞系「${saved.name}」已保存至档案库`);
@@ -846,15 +862,22 @@ async function confirmSaveLine() {
 
 /* ── 档案库加载与渲染 ─────────────────────────────────────────── */
 async function loadServerData() {
+  let localPresets = [];
+  let localAgro = [];
+  try {
+    localPresets = JSON.parse(localStorage.getItem('cellscope_presets') || '[]');
+    localAgro = JSON.parse(localStorage.getItem('cellscope_agro_plasmids') || '[]');
+  } catch {}
   try {
     const [pRes, aRes] = await Promise.all([fetch('/api/presets'), fetch('/api/agro-plasmids')]);
-    if (pRes.ok) state.customPresets = await pRes.json();
-    if (aRes.ok) {
-      const customAgro = await aRes.json();
-      state.agroPlasmids = [...customAgro, ...DEFAULT_AGRO_PLASMIDS];
-    }
+    const srvPresets = pRes.ok ? await pRes.json() : [];
+    const srvAgro = aRes.ok ? await aRes.json() : [];
+    state.customPresets = srvPresets.length ? srvPresets : localPresets;
+    const customAgro = srvAgro.length ? srvAgro : localAgro;
+    state.agroPlasmids = [...customAgro, ...DEFAULT_AGRO_PLASMIDS];
   } catch {
-    state.customPresets = [];
+    state.customPresets = localPresets;
+    state.agroPlasmids = [...localAgro, ...DEFAULT_AGRO_PLASMIDS];
   }
   renderPresets();
   renderAgroPlasmidSelects();
@@ -888,6 +911,7 @@ async function deleteCustomPreset(id) {
   try {
     await fetch(`/api/presets/${encodeURIComponent(id)}`, { method: 'DELETE' });
     state.customPresets = state.customPresets.filter((p) => p.id !== id);
+    try { localStorage.setItem('cellscope_presets', JSON.stringify(state.customPresets)); } catch {}
     renderPresets();
     toast('已从档案库移除该细胞系');
   } catch {

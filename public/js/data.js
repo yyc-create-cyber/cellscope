@@ -222,7 +222,33 @@ export const CELL_ORDER = [
 
 /* ── 启动子档案目录（含完整右键技术档案：功能、特性、主要用途、来源） ── */
 export const PROMOTERS = {
-  /* 通用启动子（三类共用） */
+  /* 三类通用组成型启动子（强 / 普通 / 弱） */
+  P_STRONG: {
+    name: 'pConst-S', label: '通用强组成型启动子', base: 1.26, family: '强组成型', constitutive: 'strong',
+    hosts: ['animal', 'plant', 'prokaryote'], color: '#ea580c',
+    fn: '在动物、植物与原核细胞中均持续驱动高强度的组成型转录，无须任何外部诱导物。',
+    traits: '转录活性极强（1.26×），荧光报告与目的蛋白积累迅速，多拷贝高表达时具有一定代谢负荷。',
+    usage: '强效荧光标记、高产重组蛋白表达、跨界穿梭载体的高水平驱动对照。',
+    origin: '融合真核核心增强元件与原核共识 -35/-10 σ70 高亲和盒的人工跨界强组成型启动子。'
+  },
+  P_MED: {
+    name: 'pConst-M', label: '通用普通组成型启动子', base: 0.78, family: '普通组成型', constitutive: 'medium',
+    hosts: ['animal', 'plant', 'prokaryote'], color: '#d97706',
+    fn: '在三类细胞底盘中提供稳定、均衡的中等强度持续表达，兼顾信号强度与细胞健康度。',
+    traits: '转录强度适中（0.78×），细胞间波动小、长期传代不易沉默，几乎不引起额外代谢应激。',
+    usage: '常规荧光示踪、合成线路调控蛋白（如 rtTA、LuxR）及代谢酶系的稳态供给。',
+    origin: '基于管家基因核心启动子基序与标准中等强度核糖体招募区设计的通用组成型元件。'
+  },
+  P_WEAK: {
+    name: 'pConst-W', label: '通用弱组成型启动子', base: 0.34, family: '弱组成型', constitutive: 'weak',
+    hosts: ['animal', 'plant', 'prokaryote'], color: '#b45309',
+    fn: '以温和、低本底负荷的方式维持目的基因低水平持续转录。',
+    traits: '转录强度温和（0.34×），最大限度节约宿主 ATP 与翻译资源，避免过表达毒性。',
+    usage: '驱动高活性抗性筛选标记、敏感转录因子、膜通道蛋白或低水平背景参考荧光。',
+    origin: '人工削弱型最小核心 TATA / Pribnow 盒通用弱组成型启动子。'
+  },
+
+  /* 通用环境与传感启动子（三类共用） */
   HSP70: {
     name: 'HSP70', label: '热激启动子', base: 0.03, family: '温控 · 热激', sensor: 'heat',
     hosts: ['animal', 'plant', 'prokaryote'], color: '#dc2626',
@@ -266,7 +292,7 @@ export const PROMOTERS = {
 
   /* 动物细胞特有启动子 */
   CMV: {
-    name: 'CMV', label: 'CMV 即刻早期', base: 1.00, family: '强组成型',
+    name: 'CMV', label: 'CMV 动物强组成型', base: 1.06, family: '强组成型', constitutive: 'strong',
     hosts: ['animal'], color: '#d97706',
     fn: '在大多数哺乳动物细胞中持续驱动高水平组成型转录。',
     traits: '转录起始活性极强、适用细胞系广，但在部分干细胞长期传代中可能出现轻度甲基化沉默。',
@@ -274,7 +300,7 @@ export const PROMOTERS = {
     origin: '人巨细胞病毒（Human Cytomegalovirus）主要即刻早期基因增强子/启动子区。'
   },
   CAG: {
-    name: 'CAG', label: 'CAG 杂合强启动子', base: 1.16, family: '强组成型',
+    name: 'CAG', label: 'CAG 动物超强组成型', base: 1.22, family: '强组成型', constitutive: 'strong',
     hosts: ['animal'], color: '#ea580c',
     fn: '在贴壁、悬浮及干细胞系中均提供超高且持久稳定的组成型表达。',
     traits: '融合 CMV 增强子与鸡 β-actin 核心启动子，抗表观遗传沉默能力优于单纯 CMV。',
@@ -282,17 +308,17 @@ export const PROMOTERS = {
     origin: '人工杂合启动子（CMV early enhancer + chicken β-actin promoter + rabbit β-globin splice acceptor）。'
   },
   EF1A: {
-    name: 'EF1α', label: 'EF1α 延伸因子', base: 0.82, family: '稳定组成型',
+    name: 'EF1α', label: 'EF1α 动物普通组成型', base: 0.80, family: '普通组成型', constitutive: 'medium',
     hosts: ['animal'], color: '#ca8a04',
-    fn: '提供中等到较高且极其平稳的持续转录活性，代谢负荷适中。',
+    fn: '提供中等且极其平稳的持续转录活性，代谢负荷适中。',
     traits: '生理内源型启动子，细胞间表达波动小，在干细胞与免疫 T 细胞中稳定性极佳。',
-    usage: '抗性筛选基因（PuroR/NeoR）的稳定驱动、长期传代细胞系构建。',
+    usage: '抗性筛选基因（PuroR/NeoR）与常规荧光报告的稳定驱动、长期传代细胞系构建。',
     origin: '人真核翻译延伸因子 1α（EEF1A1）基因内源启动子。'
   },
   PGK: {
-    name: 'PGK', label: 'PGK 弱组成型', base: 0.44, family: '温和组成型',
+    name: 'PGK', label: 'PGK 动物弱组成型', base: 0.36, family: '弱组成型', constitutive: 'weak',
     hosts: ['animal'], color: '#b45309',
-    fn: '以温和、低代谢负担的方式维持目的基因低至中等水平持续表达。',
+    fn: '以温和、低代谢负担的方式维持目的基因低水平持续表达。',
     traits: '避免过表达毒性，不会显著消耗细胞 ATP 与核糖体资源。',
     usage: '驱动敏感转录因子、抗性筛选标记或基因功能挽救实验。',
     origin: '小鼠/人磷酸甘油酸激酶 1（PGK1）管家基因启动子。'
@@ -356,7 +382,7 @@ export const PROMOTERS = {
 
   /* 植物细胞特有启动子 */
   CAMV35S: {
-    name: 'CaMV 35S', label: '花椰菜花叶病毒 35S', base: 1.08, family: '植物强组成型',
+    name: 'CaMV 35S', label: '35S 植物强组成型', base: 1.18, family: '强组成型', constitutive: 'strong',
     hosts: ['plant'], color: '#15803d',
     fn: '在双子叶与多数植物细胞中持续驱动超高水平的组成型外源基因表达。',
     traits: '植物基因工程最经典的强启动子，无论在原生质体还是愈伤组织中均表现强劲，常用于农杆菌 T-DNA 载体。',
@@ -364,12 +390,20 @@ export const PROMOTERS = {
     origin: '花椰菜花叶病毒（Cauliflower Mosaic Virus）35S RNA 转录启动子。'
   },
   UBI: {
-    name: 'ZmUbi', label: '植物泛素启动子', base: 0.90, family: '植物稳定型',
+    name: 'ZmUbi', label: '泛素植物普通组成型', base: 0.82, family: '普通组成型', constitutive: 'medium',
     hosts: ['plant'], color: '#0f766e',
     fn: '在单子叶（如水稻）及双子叶植物中提供极稳定、低沉默率的组成型表达。',
-    traits: '在单子叶作物中的活性显著优于 CaMV 35S，适合愈伤组织长期继代培养。',
+    traits: '在单子叶作物中的稳定性优于 CaMV 35S，适合愈伤组织长期继代培养。',
     usage: '单子叶作物转化、耐盐/激素代谢基因稳定表达与原生质体瞬时分析。',
     origin: '玉米多聚泛素基因（Zea mays Ubi-1）启动子及第一内含子增强区。'
+  },
+  PNOS: {
+    name: 'pNOS', label: '胭脂碱合酶植物弱组成型', base: 0.36, family: '弱组成型', constitutive: 'weak',
+    hosts: ['plant'], color: '#65a30d',
+    fn: '在植物原生质体与愈伤组织中提供温和、稳定的低水平组成型表达。',
+    traits: '农杆菌 T-DNA 天然植物表达启动子，代谢负担极小，不会干扰目的基因邻近启动子。',
+    usage: '植物抗性筛选基因（KanR/Bar/HygR）温和驱动及低背景植物转基因构建。',
+    origin: '根癌农杆菌（Agrobacterium tumefaciens）Ti 质粒胭脂碱合酶基因（nos）启动子。'
   },
   RBCS: {
     name: 'rbcS', label: '光合光诱导启动子', base: 0.10, family: '植物光控型', sensor: 'light_plant',
@@ -406,20 +440,28 @@ export const PROMOTERS = {
 
   /* 原核细胞特有启动子 */
   PT7: {
-    name: 'PT7', label: 'T7 噬菌体强启动子', base: 1.25, family: '原核超强型',
+    name: 'PT7', label: 'T7 原核强组成型', base: 1.30, family: '强组成型', constitutive: 'strong',
     hosts: ['prokaryote'], color: '#7c3aed',
-    fn: '在原核底盘中实现极高速率的 mRNA 转录，可使外源蛋白占菌体蛋白显著比例。',
+    fn: '在原核底盘中实现极高速率的持续 mRNA 转录，可使外源荧光蛋白快速达到高亮度。',
     traits: '转录强度极高，需注意多拷贝串联时带来的原核代谢负荷与 ATP 消耗。',
     usage: '大肠杆菌等原核底盘高产荧光蛋白、酶制剂及代谢通路过表达。',
-    origin: 'T7 噬菌体晚期基因启动子（BL21(DE3) 表达系统核心元件）。'
+    origin: 'T7 噬菌体强启动子组成型表达模块（BL21 表达系统核心元件）。'
   },
   J23100: {
-    name: 'J23100', label: 'Anderson 标准组成型', base: 0.92, family: '原核组成型',
+    name: 'J23100', label: 'Anderson 原核普通组成型', base: 0.84, family: '普通组成型', constitutive: 'medium',
     hosts: ['prokaryote'], color: '#4f46e5',
-    fn: '在各类革兰氏阴性与阳性细菌中均稳定运行的标准合成组成型启动子。',
+    fn: '在各类革兰氏阴性与阳性细菌中均稳定运行的标准中等组成型启动子。',
     traits: '来自 iGEM 标准生物元件库，序列紧凑（35 bp）、可预测性强、跨菌种兼容性优异。',
-    usage: '原核抗性标记（AmpR/KanR/CmR）、群体感应受体及代谢模块稳定表达。',
+    usage: '原核荧光标记、抗性标记（AmpR/KanR/CmR）、群体感应受体及代谢模块稳定表达。',
     origin: 'Chris Anderson 合成启动子文库（Registry of Standard Biological Parts BBa_J23100）。'
+  },
+  J23114: {
+    name: 'J23114', label: 'Anderson 原核弱组成型', base: 0.34, family: '弱组成型', constitutive: 'weak',
+    hosts: ['prokaryote'], color: '#6366f1',
+    fn: '在原核细胞中维持低水平、低能耗的持续转录活性。',
+    traits: '强度约为 J23100 的 35%–40%，在高拷贝质粒上也不会造成细菌生长阻滞或包涵体堆积。',
+    usage: '原核毒性调控蛋白、膜转运蛋白、营养依赖模块及弱荧光参比株构建。',
+    origin: 'Chris Anderson 合成启动子文库弱启动子元件（BBa_J23114）。'
   },
   PLAC: {
     name: 'Plac', label: 'IPTG 乳糖诱导启动子', base: 0.03, family: '原核化学诱导', sensor: 'iptg',
@@ -448,45 +490,47 @@ export const PROMOTERS = {
 };
 
 export const PROMOTER_ORDER = [
-  // 通用（含热激、冷激）
+  // 通用组成型（强 / 普通 / 弱）
+  'P_STRONG', 'P_MED', 'P_WEAK',
+  // 通用温控与传感（热激、冷激、光控、群体、高渗）
   'HSP70', 'CSPA', 'LIGHT', 'LUX', 'OSMO',
   // 动物
-  'CMV', 'CAG', 'EF1A', 'PGK', 'TRE3G', 'NFKB', 'STAT3', 'WNT', 'NOTCH', 'HRE', 'P53RE',
+  'CAG', 'CMV', 'EF1A', 'PGK', 'TRE3G', 'NFKB', 'STAT3', 'WNT', 'NOTCH', 'HRE', 'P53RE',
   // 植物
-  'CAMV35S', 'UBI', 'RBCS', 'DR5', 'TCSN', 'RD29A',
+  'CAMV35S', 'UBI', 'PNOS', 'RBCS', 'DR5', 'TCSN', 'RD29A',
   // 原核
-  'PT7', 'J23100', 'PLAC', 'PBAD', 'PVIR'
+  'PT7', 'J23100', 'J23114', 'PLAC', 'PBAD', 'PVIR'
 ];
 
 /* ── 目的基因 / 遗传组件档案目录（含完整右键技术档案） ─────────── */
 export const GENES = {
   /* 通用报告基因 */
   EGFP: {
-    name: 'EGFP', label: '增强型绿色荧光蛋白', kind: 'reporter', color: '#22c55e', brightness: 0.95,
+    name: 'EGFP', label: '增强型绿色荧光蛋白', kind: 'reporter', color: '#00e650', brightness: 1.0,
     hosts: ['animal', 'plant', 'prokaryote'],
-    fn: '在细胞质中折叠成熟并发出明亮的 507 nm 绿色荧光（激发波长 488 nm），直观指示启动子活性。',
+    fn: '在细胞质中折叠成熟并发出鲜亮的 507 nm 翡翠绿荧光（激发波长 488 nm），直观指示启动子活性。',
     traits: '成熟快、光稳定性高、对细胞几乎无毒性，跨动物/植物/原核全部底盘通用。',
     usage: '作为核心定量报告基因，用于追踪基因表达强度、转化效率与多细胞系混养区分。',
     origin: '维多利亚多管发光水母（Aequorea victoria）野生型 GFP 经 F64L/S65T 密码子优化获得。'
   },
   MCHERRY: {
-    name: 'mCherry', label: '单体红色荧光蛋白', kind: 'reporter', color: '#ef4444', brightness: 0.92,
+    name: 'mCherry', label: '单体红色荧光蛋白', kind: 'reporter', color: '#ff2448', brightness: 0.98,
     hosts: ['animal', 'plant', 'prokaryote'],
-    fn: '发射 610 nm 红色荧光（激发 587 nm），在复杂微环境中背景自发荧光极低。',
+    fn: '发射高饱和度的 610 nm 洋红/深红荧光（激发 587 nm），在复杂微环境中背景自发荧光极低。',
     traits: '单体结构不易聚集、耐酸性强，与 EGFP 光谱分离良好，非常适合双色串联或混养示踪。',
     usage: '双色/三色报告线路、不同细胞系混养标记、细胞间通讯接收株指示。',
     origin: '珊瑚虫（Discosoma sp.）DsRed 经定向进化改造的 mFruit 系列红色荧光蛋白。'
   },
   MTAGBFP: {
-    name: 'mTagBFP2', label: '亮蓝色荧光蛋白', kind: 'reporter', color: '#3b82f6', brightness: 0.85,
+    name: 'mTagBFP2', label: '亮蓝色荧光蛋白', kind: 'reporter', color: '#2979ff', brightness: 0.96,
     hosts: ['animal', 'plant', 'prokaryote'],
-    fn: '发射 457 nm 蓝色荧光（激发 399 nm），为多通道合成线路提供第三光谱维度。',
+    fn: '发射明亮的 457 nm 荧光蓝（激发 399 nm），为多通道合成线路提供第三光谱维度。',
     traits: '量子产率高、单体化且光漂白抗性优良，可与绿/红/黄荧光蛋白叠加呈现混色。',
     usage: '三色逻辑门输出、多细胞系共培养标识及热激/冷激双温区独立指示。',
     origin: '海葵（Entacmaea quadricolor）TagRFP 经生色团定点突变进化而来。'
   },
   EYFP: {
-    name: 'EYFP', label: '增强型黄色荧光蛋白', kind: 'reporter', color: '#eab308', brightness: 0.90,
+    name: 'EYFP', label: '增强型黄色荧光蛋白', kind: 'reporter', color: '#ffd000', brightness: 0.98,
     hosts: ['animal', 'plant', 'prokaryote'],
     fn: '发射 527 nm 亮黄色荧光，在半透明白色细胞基底上具有极高对比度。',
     traits: '亮度高于 EGFP、折叠迅速，适合与 mTagBFP2 或 mCherry 组成高对比度双色体系。',
