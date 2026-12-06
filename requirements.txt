@@ -1,0 +1,4 @@
+# CellScope 运行环境要求（零第三方依赖）
+# Node.js >= 18.0.0（原生 ESM 与 node:http / node:fs）
+# 现代浏览器（支持 ES Modules、HTML5 Canvas 2D 与 CSS Variables）
+node>=18.0.0

@@ -1,0 +1,15 @@
+{
+  "name": "cellscope",
+  "version": "3.0.0",
+  "description": "CellScope — 合成生物学细胞培养与显微观测档案系统",
+  "type": "module",
+  "main": "server.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
