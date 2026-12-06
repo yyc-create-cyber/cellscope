@@ -17,3 +17,10 @@ Thumbs.db
 
 # Legacy standalone file
 cellab.html
+
+# Cloudflare Worker local directory & artifacts
+my-app/
+.wrangler/
+wrangler.jsonc
+wrangler.toml
+
